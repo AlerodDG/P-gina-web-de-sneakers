@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KICKVAULT — Contacto</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#0a0a0a] text-zinc-100 min-h-screen flex flex-col">
+  <header id="navbar" class="sticky top-0 z-40 bg-[#0a0a0a]/90 backdrop-blur border-b border-zinc-800"></header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+    <section class="space-y-6">
+      <div>
+        <p class="text-xs uppercase tracking-[0.25em] text-[#ccff00] font-bold">Atención Directa</p>
+        <h1 class="text-4xl font-black uppercase mt-1">Hablemos de <span class="text-[#ccff00]">Sneakers</span></h1>
+        <p class="text-zinc-400 text-sm mt-3 leading-relaxed">
+          ¿Buscas una talla específica, quieres vender tu par usado o coordinar entrega? Escríbenos directo por WhatsApp o síguenos para enterarte de cada drop.
+        </p>
+      </div>
+
+      <!-- Botón directo a WhatsApp (cambia el número 50300000000 por el tuyo con código de país) -->
+      <a href="https://wa.me/50300000000?text=Hola%20KICKVAULT!%20Vi%20su%20cat%C3%A1logo%20de%20sneakers%20y%20quiero%20m%C3%A1s%20informaci%C3%B3n."
+        target="_blank" rel="noopener noreferrer"
+        class="inline-flex items-center justify-center gap-3 w-full sm:w-auto bg-[#25D366] hover:bg-emerald-400 text-black font-black uppercase text-xs tracking-wider px-6 py-4 rounded-xl transition">
+        <span>📱 Escribir por WhatsApp ahora</span>
+      </a>
+
+      <div class="bg-[#141414] border border-zinc-800 rounded-2xl p-5 space-y-3 text-sm">
+        <p><strong class="text-white">📍 Ubicación:</strong> Showroom Urbano — Entregas locales y envíos nacionales</p>
+        <p><strong class="text-white">🕒 Horario:</strong> Lunes a Sábado, 9:00 AM – 7:00 PM</p>
+        <p><strong class="text-white">📧 Correo:</strong> ventas@kickvault.store</p>
+      </div>
+
+      <div>
+        <p class="text-xs uppercase font-bold text-zinc-400 mb-3">Nuestras Redes</p>
+        <div class="flex flex-wrap gap-3">
+          <a href="https://instagram.com" target="_blank" class="px-4 py-2.5 rounded-lg bg-[#141414] border border-zinc-800 hover:border-[#ccff00] text-xs font-bold uppercase transition">Instagram</a>
+          <a href="https://tiktok.com" target="_blank" class="px-4 py-2.5 rounded-lg bg-[#141414] border border-zinc-800 hover:border-[#ccff00] text-xs font-bold uppercase transition">TikTok</a>
+          <a href="https://facebook.com" target="_blank" class="px-4 py-2.5 rounded-lg bg-[#141414] border border-zinc-800 hover:border-[#ccff00] text-xs font-bold uppercase transition">Facebook</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Formulario rápido que redirige a WhatsApp con el mensaje armado -->
+    <section class="bg-[#141414] border border-zinc-800 rounded-2xl p-6">
+      <h2 class="text-lg font-black uppercase mb-4">Envíanos un mensaje rápido</h2>
+      <form id="contactForm" class="space-y-4">
+        <div>
+          <label class="block text-xs uppercase font-bold text-zinc-400 mb-1">Tu Nombre</label>
+          <input id="cName" type="text" required class="w-full bg-[#0a0a0a] border border-zinc-800 rounded-lg px-3 py-2.5 text-sm focus:border-[#ccff00] focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase font-bold text-zinc-400 mb-1">Modelo / Talla que buscas</label>
+          <input id="cModel" type="text" required placeholder="Ej. Dunk Low Panda US 10" class="w-full bg-[#0a0a0a] border border-zinc-800 rounded-lg px-3 py-2.5 text-sm focus:border-[#ccff00] focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase font-bold text-zinc-400 mb-1">Mensaje</label>
+          <textarea id="cMsg" rows="4" required class="w-full bg-[#0a0a0a] border border-zinc-800 rounded-lg px-3 py-2.5 text-sm focus:border-[#ccff00] focus:outline-none"></textarea>
+        </div>
+        <button type="submit" class="w-full bg-[#ccff00] text-black font-black uppercase text-xs tracking-wider py-3 rounded-lg hover:bg-lime-300 transition">
+          Enviar vía WhatsApp
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <script src="/js/nav.js"></script>
+  <script>
+    initNavbar('contact');
+    document.getElementById('contactForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('cName').value.trim();
+      const model = document.getElementById('cModel').value.trim();
+      const msg = document.getElementById('cMsg').value.trim();
+      const text = encodeURIComponent(`Hola KICKVAULT! Soy ${name}. Busco: ${model}. Mensaje: ${msg}`);
+      window.open(`https://wa.me/50300000000?text=${text}`, '_blank');
+    });
+  </script>
+</body>
+</html>

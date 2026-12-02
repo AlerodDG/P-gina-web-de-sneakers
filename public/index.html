@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KICKVAULT — Catálogo de Sneakers</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body class="bg-[#0a0a0a] text-zinc-100 min-h-screen font-sans antialiased">
+  <header id="navbar" class="sticky top-0 z-40 bg-[#0a0a0a]/90 backdrop-blur border-b border-zinc-800"></header>
+
+  <!-- Hero -->
+  <section class="border-b border-zinc-800 bg-gradient-to-b from-[#141414] to-[#0a0a0a]">
+    <div class="max-w-7xl mx-auto px-4 py-12 md:py-16">
+      <p class="text-xs uppercase tracking-[0.25em] text-[#ccff00] font-bold mb-2">Drop Urbano • Nuevos & Pre-Loved</p>
+      <h1 class="text-4xl md:text-6xl font-black uppercase tracking-tight leading-none">
+        Encuentra tu próximo <span class="text-[#ccff00]">Grail</span>
+      </h1>
+      <p class="text-zinc-400 mt-3 max-w-xl text-sm md:text-base">
+        Pares verificados nuevos y usados en excelente estado. Explora, comenta en tiempo real y escríbenos directo por el chat privado.
+      </p>
+    </div>
+  </section>
+
+  <!-- Filtros -->
+  <main class="max-w-7xl mx-auto px-4 py-8">
+    <div class="bg-[#141414] border border-zinc-800 rounded-xl p-4 mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <input id="searchInput" type="text" placeholder="Buscar modelo o marca..."
+        class="bg-[#0a0a0a] border border-zinc-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#ccff00]" />
+
+      <select id="conditionFilter" class="bg-[#0a0a0a] border border-zinc-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#ccff00]">
+        <option value="">Todos los estados</option>
+        <option value="nuevo">Nuevo (DS)</option>
+        <option value="usado">Usado (VNDS)</option>
+      </select>
+
+      <select id="brandFilter" class="bg-[#0a0a0a] border border-zinc-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#ccff00]">
+        <option value="">Todas las marcas</option>
+      </select>
+
+      <select id="sizeFilter" class="bg-[#0a0a0a] border border-zinc-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#ccff00]">
+        <option value="">Todas las tallas</option>
+      </select>
+
+      <button id="clearFiltersBtn" class="bg-zinc-800 hover:bg-zinc-700 text-xs uppercase font-bold tracking-wider rounded-lg py-2 transition">
+        Limpiar Filtros
+      </button>
+    </div>
+
+    <!-- Grid de Sneakers -->
+    <div id="productsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+    <p id="emptyState" class="hidden text-center text-zinc-500 py-16">No se encontraron sneakers con esos filtros.</p>
+  </main>
+
+  <!-- Modal de Detalle + Comentarios en Tiempo Real -->
+  <div id="productModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#141414] border border-zinc-800 rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto grid grid-cols-1 md:grid-cols-2 relative">
+      <button id="closeModalBtn" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/70 text-white hover:text-[#ccff00] font-bold">✕</button>
+
+      <div class="bg-[#0a0a0a] flex items-center justify-center p-4">
+        <img id="modalImg" src="" alt="" class="w-full h-72 md:h-full object-contain rounded-lg" />
+      </div>
+
+      <div class="p-6 flex flex-col justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-2">
+            <span id="modalCondition" class="text-[10px] font-black uppercase px-2 py-0.5 rounded"></span>
+            <span id="modalBrand" class="text-xs uppercase tracking-widest text-zinc-400 font-bold"></span>
+          </div>
+          <h2 id="modalName" class="text-2xl font-black uppercase tracking-tight"></h2>
+          <div class="flex items-center justify-between mt-3 pb-3 border-b border-zinc-800">
+            <span id="modalPrice" class="text-2xl font-black text-[#ccff00]"></span>
+            <span id="modalSize" class="text-xs uppercase bg-zinc-800 px-3 py-1 rounded font-bold"></span>
+          </div>
+          <p id="modalDesc" class="text-sm text-zinc-300 mt-3 leading-relaxed"></p>
+
+          <a id="modalChatBtn" href="/chat.html"
+            class="mt-4 w-full block text-center bg-[#ccff00] text-black font-black uppercase text-xs tracking-wider py-3 rounded-lg hover:bg-lime-300 transition">
+            💬 Preguntar al Admin por este par
+          </a>
+        </div>
+
+        <!-- Comentarios en tiempo real -->
+        <div class="border-t border-zinc-800 pt-4">
+          <h3 class="text-xs uppercase tracking-widest font-bold text-zinc-400 mb-3">Comentarios en vivo</h3>
+          <div id="commentsList" class="space-y-2 max-h-48 overflow-y-auto pr-1 mb-3 text-sm"></div>
+
+          <form id="commentForm" class="flex gap-2">
+            <input id="commentInput" type="text" placeholder="Escribe tu opinión o pregunta..."
+              class="flex-1 bg-[#0a0a0a] border border-zinc-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#ccff00]" />
+            <button type="submit" class="bg-white text-black font-bold text-xs uppercase px-4 rounded-lg hover:bg-[#ccff00] transition">
+              Enviar
+            </button>
+          </form>
+          <p id="commentLoginHint" class="hidden text-xs text-zinc-500 mt-2">
+            <a href="/login.html" class="text-[#ccff00] underline">Inicia sesión</a> para dejar un comentario.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/nav.js"></script>
+  <script src="/js/catalog.js"></script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KICKVAULT — Acceso</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#0a0a0a] text-zinc-100 min-h-screen flex flex-col">
+  <header id="navbar" class="border-b border-zinc-800 bg-[#0a0a0a]"></header>
+
+  <main class="flex-1 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-[#141414] border border-zinc-800 rounded-2xl p-6 md:p-8">
+      <div class="grid grid-cols-2 gap-2 bg-[#0a0a0a] p-1 rounded-lg mb-6">
+        <button id="tabLogin" class="py-2 text-xs font-black uppercase rounded-md bg-[#ccff00] text-black">Iniciar Sesión</button>
+        <button id="tabRegister" class="py-2 text-xs font-black uppercase rounded-md text-zinc-400 hover:text-white">Registrarse</button>
+      </div>
+
+      <p id="authError" class="hidden mb-4 text-xs bg-[#ff2a2a]/20 border border-[#ff2a2a] text-red-300 px-3 py-2 rounded-lg"></p>
+
+      <form id="authForm" class="space-y-4">
+        <div>
+          <label class="block text-xs uppercase font-bold text-zinc-400 mb-1">Usuario</label>
+          <input id="username" type="text" required minlength="3"
+            class="w-full bg-[#0a0a0a] border border-zinc-800 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#ccff00]" />
+        </div>
+        <div>
+          <label class="block text-xs uppercase font-bold text-zinc-400 mb-1">Contraseña</label>
+          <input id="password" type="password" required minlength="6"
+            class="w-full bg-[#0a0a0a] border border-zinc-800 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#ccff00]" />
+        </div>
+        <button id="submitBtn" type="submit"
+          class="w-full bg-[#ccff00] text-black font-black uppercase text-xs tracking-wider py-3 rounded-lg hover:bg-lime-300 transition">
+          Entrar al Drop
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <script src="/js/nav.js"></script>
+  <script>
+    let mode = 'login';
+    initNavbar('login');
+
+    const tabLogin = document.getElementById('tabLogin');
+    const tabRegister = document.getElementById('tabRegister');
+    const submitBtn = document.getElementById('submitBtn');
+    const errorBox = document.getElementById('authError');
+
+    function setMode(newMode) {
+      mode = newMode;
+      errorBox.classList.add('hidden');
+      if (mode === 'login') {
+        tabLogin.className = 'py-2 text-xs font-black uppercase rounded-md bg-[#ccff00] text-black';
+        tabRegister.className = 'py-2 text-xs font-black uppercase rounded-md text-zinc-400 hover:text-white';
+        submitBtn.textContent = 'Entrar al Drop';
+      } else {
+        tabRegister.className = 'py-2 text-xs font-black uppercase rounded-md bg-[#ccff00] text-black';
+        tabLogin.className = 'py-2 text-xs font-black uppercase rounded-md text-zinc-400 hover:text-white';
+        submitBtn.textContent = 'Crear Cuenta (Cliente)';
+      }
+    }
+
+    tabLogin.addEventListener('click', () => setMode('login'));
+    tabRegister.addEventListener('click', () => setMode('register'));
+
+    document.getElementById('authForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorBox.classList.add('hidden');
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+
+      const endpoint = mode === 'login' ? '/api/auth/login' : '/api/auth/register';
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        errorBox.textContent = data.error || 'Error de autenticación.';
+        errorBox.classList.remove('hidden');
+        return;
+      }
+
+      window.location.href = data.user.role === 'admin' ? '/admin.html' : '/';
+    });
+  </script>
+</body>
+</html>
