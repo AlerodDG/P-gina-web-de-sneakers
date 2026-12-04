@@ -1,6 +1,24 @@
 const socket = io();
 let activeProductId = null;
 
+// Imagen SVG local en Data URI: nunca caduca y funciona incluso sin conexión externa
+const FALLBACK_SHOE_IMG =
+  'data:image/svg+xml;utf8,' +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
+      <rect width="600" height="400" fill="#141414"/>
+      <rect x="20" y="20" width="560" height="360" rx="16" fill="none" stroke="#262626" stroke-width="2"/>
+      <text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle"
+        fill="#ccff00" font-family="system-ui,sans-serif" font-size="26" font-weight="900" letter-spacing="4">
+        KICKVAULT
+      </text>
+      <text x="50%" y="58%" dominant-baseline="middle" text-anchor="middle"
+        fill="#a1a1aa" font-family="system-ui,sans-serif" font-size="13" font-weight="700" letter-spacing="2">
+        SNEAKER SIN FOTO
+      </text>
+    </svg>`
+  );
+
 document.addEventListener('DOMContentLoaded', async () => {
   await initNavbar('catalog');
   await loadFilterOptions();
@@ -32,6 +50,27 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('commentForm').addEventListener('submit', submitComment);
 });
 
+function normalizeCondition(condition) {
+  return String(condition || '').trim().toLowerCase();
+}
+
+function getConditionBadgeClass(condition) {
+  return normalizeCondition(condition).startsWith('nuevo')
+    ? 'bg-[#ccff00] text-black'
+    : 'bg-[#ff2a2a] text-white';
+}
+
+function resolveShoeImage(imageUrl) {
+  if (!imageUrl || typeof imageUrl !== 'string') return FALLBACK_SHOE_IMG;
+  const clean = imageUrl.trim();
+  if (!clean) return FALLBACK_SHOE_IMG;
+  // Si es URL completa o data URI, se usa tal cual; si es ruta relativa, asegura "/" inicial
+  if (clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('data:')) {
+    return clean;
+  }
+  return clean.startsWith('/') ? clean : `/${clean}`;
+}
+
 async function loadFilterOptions() {
   const res = await fetch('/api/products/filters');
   const { brands, sizes } = await res.json();
@@ -48,24 +87,7 @@ async function loadFilterOptions() {
   sizes.forEach((s) => {
     const opt = document.createElement('option');
     opt.value = s;
-    opt.textContent = `Talla ${s}`;
-    sizeSel.appendChild(opt);
-  });
-}
-
-async function loadProducts() {
-  const params = new URLSearchParams();
-  const search = document.getElementById('searchInput').value.trim();
-  const condition = document.getElementById('conditionFilter').value;
-  const brand = document.getElementById('brandFilter').value;
-  const size = document.getElementById('sizeFilter').value;
-
-  if (search) params.append('search', search);
-  if (condition) params.append('condition', condition);
-  if (brand) params.append('brand', brand);
-  if (size) params.append('size', size);
-
-  const res = await fetch(`/api/products?${params.toString()}`);
+    opt.textContent = `Talla ${s}`; sizeSel.appendChild(opt); }); }  async function loadProducts() { const params = new URLSearchParams(); const search = document.getElementById('searchInput').value.trim(); const condition = document.getElementById('conditionFilter').value; const brand = document.getElementById('brandFilter').value; const size = document.getElementById('sizeFilter').value;  if (search) params.append('search', search); if (condition) params.append('condition', condition); if (brand) params.append('brand', brand); if (size) params.append('size', size);  const res = await fetch(`/api/products?${params.toString()}`);
   const products = await res.json();
 
   const grid = document.getElementById('productsGrid');
@@ -79,15 +101,15 @@ async function loadProducts() {
 
   empty.classList.add('hidden');
   grid.innerHTML = products.map((p) => {
-    const badgeClass = p.condition === 'nuevo'
-      ? 'bg-[#ccff00] text-black'
-      : 'bg-[#ff2a2a] text-white';
+    const badgeClass = getConditionBadgeClass(p.condition);
+    const imgSrc = resolveShoeImage(p.image_url);
 
     return `
       <article onclick='openProductModal(${JSON.stringify(p).replace(/'/g, "&apos;")})'
         class="group cursor-pointer bg-[#141414] border border-zinc-800 hover:border-[#ccff00] rounded-xl overflow-hidden transition flex flex-col">
         <div class="relative h-56 bg-[#0a0a0a] overflow-hidden">
-          <img src="${escapeHTML(p.image_url)}" alt="${escapeHTML(p.name)}"
+          <img src="${escapeHTML(imgSrc)}" alt="${escapeHTML(p.name)}"
+            onerror="this.onerror=null; this.src='${FALLBACK_SHOE_IMG}';"
             class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
           <span class="absolute top-3 left-3 text-[10px] font-black uppercase px-2.5 py-1 rounded ${badgeClass}">
             ${escapeHTML(p.condition)}
@@ -100,50 +122,16 @@ async function loadProducts() {
           <div>
             <p class="text-[11px] uppercase tracking-widest text-zinc-400 font-bold">${escapeHTML(p.brand)}</p>
             <h3 class="text-base font-black uppercase tracking-tight mt-0.5 group-hover:text-[#ccff00] transition">
-              ${escapeHTML(p.name)}
-            </h3>
-          </div>
-          <div class="flex items-center justify-between mt-4 pt-3 border-t border-zinc-800/80">
-            <span class="text-lg font-black text-white">$${Number(p.price).toFixed(2)}</span>
-            <span class="text-xs text-zinc-400">💬 ${p.comments_count}</span>
-          </div>
-        </div>
-      </article>
-    `;
-  }).join('');
-}
-
-async function openProductModal(product) {
-  activeProductId = product.id;
-  socket.emit('join_product', activeProductId);
-
-  document.getElementById('modalImg').src = product.image_url;
-  document.getElementById('modalName').textContent = product.name;
-  document.getElementById('modalBrand').textContent = product.brand;
-  document.getElementById('modalPrice').textContent = `$${Number(product.price).toFixed(2)}`;
+              ${escapeHTML(p.name)} </h3> </div> <div class="flex items-center justify-between mt-4 pt-3 border-t border-zinc-800/80"> <span class="text-lg font-black text-white">$${Number(p.price).toFixed(2)}</span>
+            <span class="text-xs text-zinc-400">💬 ${p.comments_count}</span> </div> </div> </article> `; }).join(''); }  async function openProductModal(product) { activeProductId = product.id; socket.emit('join_product', activeProductId);  const modalImg = document.getElementById('modalImg'); modalImg.onerror = () => { modalImg.onerror = null; modalImg.src = FALLBACK_SHOE_IMG; }; modalImg.src = resolveShoeImage(product.image_url); modalImg.alt = product.name;  document.getElementById('modalName').textContent = product.name; document.getElementById('modalBrand').textContent = product.brand; document.getElementById('modalPrice').textContent = `$${Number(product.price).toFixed(2)}`;
   document.getElementById('modalSize').textContent = `Talla US ${product.size}`;
   document.getElementById('modalDesc').textContent = product.description || 'Sin descripción adicional.';
 
   const condEl = document.getElementById('modalCondition');
   condEl.textContent = product.condition;
-  condEl.className = `text-[10px] font-black uppercase px-2 py-0.5 rounded ${
-    product.condition === 'nuevo' ? 'bg-[#ccff00] text-black' : 'bg-[#ff2a2a] text-white'
-  }`;
+  condEl.className = `text-[10px] font-black uppercase px-2 py-0.5 rounded ${getConditionBadgeClass(product.condition)}`;
 
-  const chatUrl = `/chat.html?tab=private&product=${encodeURIComponent(`${product.brand} ${product.name} (Talla ${product.size})`)}`;
-  document.getElementById('modalChatBtn').href = chatUrl;
-
-  const form = document.getElementById('commentForm');
-  const hint = document.getElementById('commentLoginHint');
-  if (window.currentUser) {
-    form.classList.remove('hidden');
-    hint.classList.add('hidden');
-  } else {
-    form.classList.add('hidden');
-    hint.classList.remove('hidden');
-  }
-
-  const res = await fetch(`/api/products/${product.id}/comments`);
+  const chatUrl = `/chat.html?tab=private&product=${encodeURIComponent(`${product.brand} ${product.name} (Talla ${product.size})`)}`; document.getElementById('modalChatBtn').href = chatUrl;  const form = document.getElementById('commentForm'); const hint = document.getElementById('commentLoginHint'); if (window.currentUser) { form.classList.remove('hidden'); hint.classList.add('hidden'); } else { form.classList.add('hidden'); hint.classList.remove('hidden'); }  const res = await fetch(`/api/products/${product.id}/comments`);
   const comments = await res.json();
   const list = document.getElementById('commentsList');
   list.innerHTML = comments.length

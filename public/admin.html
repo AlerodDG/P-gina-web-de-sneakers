@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KICKVAULT — Panel de Control</title>
+  <!-- Tailwind CDN para navbar y tarjetas/filas inyectadas por admin.js -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Estilos dedicados del Panel Admin -->
+  <link rel="stylesheet" href="/css/admin.css" />
+</head>
+<body class="admin-body">
+  <header id="navbar" class="admin-header"></header>
+
+  <main class="admin-main">
+    <!-- Encabezado del Dashboard -->
+    <section class="dashboard-top">
+      <div>
+        <p class="eyebrow">Administración • KICKVAULT</p>
+        <h1 class="dashboard-title">Panel de Control</h1>
+      </div>
+      <div class="dashboard-actions">
+        <a href="/" class="btn btn-secondary">👟 Ver Catálogo</a>
+        <a href="/chat.html?tab=private" class="btn btn-primary">💬 Mensajes de Clientes</a>
+      </div>
+    </section>
+
+    <!-- Tarjetas de Estadísticas (Neon PostgreSQL) -->
+    <section class="stats-grid" aria-label="Estadísticas generales">
+      <article class="stat-card">
+        <p class="stat-label">Total Sneakers</p>
+        <p id="statTotalProducts" class="stat-value">0</p>
+        <p class="stat-meta">
+          Nuevos: <strong id="statNuevos" class="text-lime">0</strong> ·
+          Usados: <strong id="statUsados" class="text-red">0</strong>
+        </p>
+      </article>
+
+      <article class="stat-card">
+        <p class="stat-label">Usuarios Registrados</p>
+        <p id="statUsers" class="stat-value stat-value--lime">0</p>
+        <p class="stat-meta">Clientes y administradores</p>
+      </article>
+
+      <article class="stat-card">
+        <p class="stat-label">Comentarios Totales</p>
+        <p id="statComments" class="stat-value">0</p>
+        <p class="stat-meta">Interacciones en el catálogo</p>
+      </article>
+
+      <article class="stat-card">
+        <p class="stat-label">Base de Datos</p>
+        <p class="stat-status">● Neon PostgreSQL</p>
+        <p class="stat-meta">Sincronización en tiempo real</p>
+      </article>
+    </section>
+
+    <!-- Formulario de Publicación + Ranking -->
+    <div class="admin-grid">
+      <section class="panel-card">
+        <div class="panel-header">
+          <h2 class="panel-title">Publicar Nuevo Sneaker</h2>
+          <span class="panel-badge">Multer + Neon</span>
+        </div>
+
+        <p id="publishMsg" class="hidden" aria-live="polite"></p>
+
+        <form id="publishForm" enctype="multipart/form-data" class="publish-form">
+          <div class="form-field form-field--full">
+            <label for="prodName">Título del Sneaker</label>
+            <input id="prodName" name="name" type="text" required placeholder="Ej. Air Jordan 1 Retro High Chicago" />
+          </div>
+
+          <div class="form-field">
+            <label for="prodBrand">Marca</label>
+            <input id="prodBrand" name="brand" type="text" required placeholder="Nike, Adidas, New Balance..." />
+          </div>
+
+          <div class="form-field">
+            <label for="prodSize">Talla (US)</label>
+            <input id="prodSize" name="size" type="text" required placeholder="Ej. 9.5" />
+          </div>
+
+          <div class="form-field">
+            <label for="prodPrice">Precio (USD)</label>
+            <input id="prodPrice" name="price" type="number" step="0.01" min="0" required placeholder="180.00" />
+          </div>
+
+          <div class="form-field">
+            <label for="prodCondition">Condición</label>
+            <select id="prodCondition" name="condition" required>
+              <option value="nuevo">Nuevo (DS)</option>
+              <option value="usado">Usado (VNDS)</option>
+            </select>
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="prodImage">Foto del Sneaker (JPG / PNG / WEBP)</label>
+            <input id="prodImage" name="image" type="file" accept="image/*" required />
+          </div>
+
+          <div class="form-field form-field--full">
+            <label for="prodDesc">Descripción</label>
+            <textarea id="prodDesc" name="description" rows="3" placeholder="Detalles de caja original, condición 9/10, colorway..."></textarea>
+          </div>
+
+          <div class="form-field--full">
+            <button type="submit" class="btn btn-primary btn-full">Publicar en Catálogo</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel-card">
+        <div class="panel-header">
+          <h2 class="panel-title">🔥 Top Más Comentados</h2>
+          <span class="panel-badge">Top 5</span>
+        </div>
+        <div id="topProductsList" class="ranking-list"></div>
+      </section>
+    </div>
+
+    <!-- Tabla de Inventario -->
+    <section class="panel-card">
+      <div class="panel-header">
+        <h2 class="panel-title">Inventario Actual</h2>
+        <span class="panel-badge">Gestión en vivo</span>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="inventory-table">
+          <thead>
+            <tr>
+              <th>Sneaker</th>
+              <th>Marca</th>
+              <th>Talla</th>
+              <th>Estado</th>
+              <th>Precio</th>
+              <th class="text-right">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="adminProductsTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="admin-footer">
+    <p>© 2026 KICKVAULT Sneakers — Panel de Administración</p>
+  </footer>
+
+  <script src="/js/nav.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>
