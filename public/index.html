@@ -7,7 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="/socket.io/socket.io.js"></script>
 </head>
-<body class="bg-[#0a0a0a] text-zinc-100 min-h-screen font-sans antialiased">
+<body class="bg-[#0a0a0a] text-zinc-100 min-h-screen flex flex-col font-sans antialiased">
   <header id="navbar" class="sticky top-0 z-40 bg-[#0a0a0a]/90 backdrop-blur border-b border-zinc-800"></header>
 
   <!-- Hero -->
@@ -24,7 +24,7 @@
   </section>
 
   <!-- Filtros -->
-  <main class="max-w-7xl mx-auto px-4 py-8">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-8">
     <div class="bg-[#141414] border border-zinc-800 rounded-xl p-4 mb-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
       <input id="searchInput" type="text" placeholder="Buscar modelo o marca..."
         class="bg-[#0a0a0a] border border-zinc-800 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-[#ccff00]" />
@@ -100,6 +100,10 @@
       </div>
     </div>
   </div>
+
+  <footer class="border-t border-zinc-800 bg-[#0a0a0a] py-6 px-4 text-center text-xs text-zinc-500">
+    <p>© 2026 KICKVAULT Sneakers — Catálogo de pares nuevos y usados.</p>
+  </footer>
 
   <script src="/js/nav.js"></script>
   <script src="/js/catalog.js"></script>

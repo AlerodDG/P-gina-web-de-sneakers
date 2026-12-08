@@ -213,8 +213,15 @@ app.delete('/api/products/:id', requireAdmin, async (req, res) => {
   try {
     const { rows } = await pool.query('DELETE FROM products WHERE id = $1 RETURNING image_url', [req.params.id]);
     if (!rows.length) return res.status(404).json({ error: 'Producto no encontrado.' });
-    const filePath = path.join(__dirname, 'public', rows[0].image_url);
-    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+
+    const imageUrl = String(rows[0].image_url || '');
+    if (imageUrl.startsWith('/uploads/')) {
+      const safeName = path.basename(imageUrl);
+      const filePath = path.resolve(uploadDir, safeName);
+      if (filePath.startsWith(uploadDir + path.sep) && fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+    }
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: 'Error al eliminar producto.' });

@@ -19,8 +19,9 @@
         </p>
       </div>
 
-      <!-- Botón directo a WhatsApp (cambia el número 50300000000 por el tuyo con código de país) -->
-      <a href="https://wa.me/50300000000?text=Hola%20KICKVAULT!%20Vi%20su%20cat%C3%A1logo%20de%20sneakers%20y%20quiero%20m%C3%A1s%20informaci%C3%B3n."
+      <!-- Botón directo a WhatsApp -->
+      <a id="whatsappDirectBtn"
+        href="https://wa.me/50300000000?text=Hola%20KICKVAULT!%20Vi%20su%20cat%C3%A1logo%20de%20sneakers%20y%20quiero%20m%C3%A1s%20informaci%C3%B3n."
         target="_blank" rel="noopener noreferrer"
         class="inline-flex items-center justify-center gap-3 w-full sm:w-auto bg-[#25D366] hover:bg-emerald-400 text-black font-black uppercase text-xs tracking-wider px-6 py-4 rounded-xl transition">
         <span>📱 Escribir por WhatsApp ahora</span>
@@ -35,9 +36,9 @@
       <div>
         <p class="text-xs uppercase font-bold text-zinc-400 mb-3">Nuestras Redes</p>
         <div class="flex flex-wrap gap-3">
-          <a href="https://instagram.com" target="_blank" class="px-4 py-2.5 rounded-lg bg-[#141414] border border-zinc-800 hover:border-[#ccff00] text-xs font-bold uppercase transition">Instagram</a>
-          <a href="https://tiktok.com" target="_blank" class="px-4 py-2.5 rounded-lg bg-[#141414] border border-zinc-800 hover:border-[#ccff00] text-xs font-bold uppercase transition">TikTok</a>
-          <a href="https://facebook.com" target="_blank" class="px-4 py-2.5 rounded-lg bg-[#141414] border border-zinc-800 hover:border-[#ccff00] text-xs font-bold uppercase transition">Facebook</a>
+          <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-lg bg-[#141414] border border-zinc-800 hover:border-[#ccff00] text-xs font-bold uppercase transition">Instagram</a>
+          <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-lg bg-[#141414] border border-zinc-800 hover:border-[#ccff00] text-xs font-bold uppercase transition">TikTok</a>
+          <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-lg bg-[#141414] border border-zinc-800 hover:border-[#ccff00] text-xs font-bold uppercase transition">Facebook</a>
         </div>
       </div>
     </section>
@@ -67,14 +68,21 @@
 
   <script src="/js/nav.js"></script>
   <script>
+    // Reemplaza este número con código de país (sin + ni espacios), ej. '50370000000'
+    const WHATSAPP_PHONE = '50300000000';
+
     initNavbar('contact');
+
+    const defaultText = encodeURIComponent('Hola KICKVAULT! Vi su catálogo de sneakers y quiero más información.');
+    document.getElementById('whatsappDirectBtn').href = `https://wa.me/${WHATSAPP_PHONE}?text=${defaultText}`;
+
     document.getElementById('contactForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const name = document.getElementById('cName').value.trim();
       const model = document.getElementById('cModel').value.trim();
       const msg = document.getElementById('cMsg').value.trim();
       const text = encodeURIComponent(`Hola KICKVAULT! Soy ${name}. Busco: ${model}. Mensaje: ${msg}`);
-      window.open(`https://wa.me/50300000000?text=${text}`, '_blank');
+      window.open(`https://wa.me/${WHATSAPP_PHONE}?text=${text}`, '_blank', 'noopener,noreferrer');
     });
   </script>
 </body>
