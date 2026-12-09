@@ -2,10 +2,10 @@ require('dotenv').config();
 const express = require('express');
 const http = require('http');
 const path = require('path');
-const fs = require('fs');
 const bcrypt = require('bcryptjs');
 const session = require('express-session');
 const multer = require('multer');
+const cloudinary = require('cloudinary').v2;
 const { Server } = require('socket.io');
 const pool = require('./db');
 
@@ -13,11 +13,12 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-// Asegurar que exista la carpeta de imágenes
-const uploadDir = path.join(__dirname, 'public', 'uploads');
-if (!fs.existsSync(uploadDir)) {
-  fs.mkdirSync(uploadDir, { recursive: true });
-}
+// Configuración de Cloudinary
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
+});
 
 // Configuración de sesión compartida entre Express y Socket.IO
 const sessionMiddleware = session({
@@ -38,14 +39,8 @@ app.use(express.static(path.join(__dirname, 'public')));
 // Compartir sesión con Socket.IO
 io.engine.use(sessionMiddleware);
 
-// Configuración de Multer para subir imágenes de sneakers
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadDir),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    cb(null, `sneaker-${Date.now()}-${Math.round(Math.random() * 1e6)}${ext}`);
-  }
-});
+// Configuración de Multer en memoria para subir a Cloudinary
+const storage = multer.memoryStorage();
 
 const upload = multer({
   storage,
@@ -58,6 +53,19 @@ const upload = multer({
     cb(new Error('Solo se permiten imágenes JPG, PNG o WEBP.'));
   }
 });
+
+function uploadToCloudinary(buffer) {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      { folder: 'kickvault' },
+      (error, result) => {
+        if (error) return reject(error);
+        resolve(result);
+      }
+    );
+    stream.end(buffer);
+  });
+}
 
 // Middlewares de protección
 function requireAuth(req, res, next) {
@@ -195,240 +203,6 @@ app.post('/api/products', requireAdmin, upload.single('image'), async (req, res)
     return res.status(400).json({ error: 'Faltan campos obligatorios.' });
   }
 
-  const imageUrl = `/uploads/${req.file.filename}`;
   try {
-    const { rows } = await pool.query(
-      `INSERT INTO products (name, brand, size, price, condition, description, image_url, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-       RETURNING *`,
-      [name.trim(), brand.trim(), size.trim(), Number(price), condition, description || '', imageUrl, req.session.user.id]
-    );
-    res.status(201).json(rows[0]);
-  } catch (err) {
-    res.status(500).json({ error: 'Error al publicar sneaker.' });
-  }
-});
-
-app.delete('/api/products/:id', requireAdmin, async (req, res) => {
-  try {
-    const { rows } = await pool.query('DELETE FROM products WHERE id = $1 RETURNING image_url', [req.params.id]);
-    if (!rows.length) return res.status(404).json({ error: 'Producto no encontrado.' });
-
-    const imageUrl = String(rows[0].image_url || '');
-    if (imageUrl.startsWith('/uploads/')) {
-      const safeName = path.basename(imageUrl);
-      const filePath = path.resolve(uploadDir, safeName);
-      if (filePath.startsWith(uploadDir + path.sep) && fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
-      }
-    }
-    res.json({ ok: true });
-  } catch (err) {
-    res.status(500).json({ error: 'Error al eliminar producto.' });
-  }
-});
-
-// ==================== COMENTARIOS ====================
-
-app.get('/api/products/:id/comments', async (req, res) => {
-  try {
-    const { rows } = await pool.query(
-      `SELECT c.id, c.content, c.created_at, u.username, u.role
-       FROM comments c
-       JOIN users u ON u.id = c.user_id
-       WHERE c.product_id = $1
-       ORDER BY c.created_at ASC`,
-      [req.params.id]
-    );
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ error: 'Error al cargar comentarios.' });
-  }
-});
-
-app.post('/api/products/:id/comments', requireAuth, async (req, res) => {
-  const { content } = req.body;
-  if (!content || !content.trim()) {
-    return res.status(400).json({ error: 'El comentario no puede estar vacío.' });
-  }
-
-  try {
-    const { rows } = await pool.query(
-      `INSERT INTO comments (product_id, user_id, content)
-       VALUES ($1, $2, $3)
-       RETURNING id, product_id, content, created_at`,
-      [req.params.id, req.session.user.id, content.trim()]
-    );
-    const fullComment = {
-      ...rows[0],
-      username: req.session.user.username,
-      role: req.session.user.role
-    };
-    io.to(`product_${req.params.id}`).emit('new_comment', fullComment);
-    res.status(201).json(fullComment);
-  } catch (err) {
-    res.status(500).json({ error: 'Error al guardar comentario.' });
-  }
-});
-
-// ==================== ESTADÍSTICAS DEL ADMIN ====================
-
-app.get('/api/admin/stats', requireAdmin, async (req, res) => {
-  try {
-    const [productsStats, usersCount, commentsCount, topProducts] = await Promise.all([
-      pool.query(`
-        SELECT
-          COUNT(*)::int AS total,
-          COUNT(*) FILTER (WHERE condition = 'nuevo')::int AS nuevos,
-          COUNT(*) FILTER (WHERE condition = 'usado')::int AS usados
-        FROM products
-      `),
-      pool.query('SELECT COUNT(*)::int AS total FROM users'),
-      pool.query('SELECT COUNT(*)::int AS total FROM comments'),
-      pool.query(`
-        SELECT p.id, p.name, p.brand, p.image_url, p.condition, COUNT(c.id)::int AS comments_count
-        FROM products p
-        LEFT JOIN comments c ON c.product_id = p.id
-        GROUP BY p.id
-        ORDER BY comments_count DESC, p.created_at DESC
-        LIMIT 5
-      `)
-    ]);
-
-    res.json({
-      products: productsStats.rows[0],
-      users: usersCount.rows[0].total,
-      comments: commentsCount.rows[0].total,
-      topProducts: topProducts.rows
-    });
-  } catch (err) {
-    res.status(500).json({ error: 'Error al obtener estadísticas.' });
-  }
-});
-
-// ==================== HISTORIAL Y CONVERSACIONES DE CHAT ====================
-
-app.get('/api/chat/messages/:room', requireAuth, async (req, res) => {
-  const { room } = req.params;
-  const user = req.session.user;
-
-  // Seguridad: un cliente solo puede leer "general" o su propia sala privada
-  if (room !== 'general' && user.role !== 'admin' && room !== `private_${user.id}`) {
-    return res.status(403).json({ error: 'No tienes acceso a esta sala.' });
-  }
-
-  try {
-    const { rows } = await pool.query(
-      `SELECT m.id, m.content, m.room, m.created_at, m.sender_id, u.username AS sender_name, u.role AS sender_role
-       FROM messages m
-       JOIN users u ON u.id = m.sender_id
-       WHERE m.room = $1
-       ORDER BY m.created_at ASC
-       LIMIT 100`,
-      [room]
-    );
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ error: 'Error al cargar historial de mensajes.' });
-  }
-});
-
-// Lista de clientes con conversaciones privadas (solo para admin)
-app.get('/api/chat/conversations', requireAdmin, async (req, res) => {
-  try {
-    const { rows } = await pool.query(`
-      SELECT
-        u.id AS client_id,
-        u.username,
-        MAX(m.created_at) AS last_message_at,
-        COUNT(m.id)::int AS message_count
-      FROM users u
-      LEFT JOIN messages m ON m.room = 'private_' || u.id
-      WHERE u.role = 'cliente'
-      GROUP BY u.id, u.username
-      ORDER BY last_message_at DESC NULLS LAST, u.username ASC
-    `);
-    res.json(rows);
-  } catch (err) {
-    res.status(500).json({ error: 'Error al cargar conversaciones.' });
-  }
-});
-
-// ==================== SOCKET.IO (TIEMPO REAL) ====================
-
-io.on('connection', (socket) => {
-  const user = socket.request.session?.user;
-
-  // Unirse a comentarios de un producto (incluso visitantes pueden ver en tiempo real)
-  socket.on('join_product', (productId) => {
-    socket.join(`product_${productId}`);
-  });
-
-  socket.on('leave_product', (productId) => {
-    socket.leave(`product_${productId}`);
-  });
-
-  // Unirse a salas de chat (solo usuarios autenticados)
-  socket.on('join_room', (room) => {
-    if (!user) return;
-    if (room === 'general' || user.role === 'admin' || room === `private_${user.id}`) {
-      socket.join(room);
-    }
-  });
-
-  socket.on('send_message', async ({ room, content }) => {
-    if (!user || !content || !content.trim()) return;
-
-    // Validar permisos de sala
-    const isAllowed = room === 'general' || user.role === 'admin' || room === `private_${user.id}`;
-    if (!isAllowed) return;
-
-    let receiverId = null;
-    if (room.startsWith('private_')) {
-      const clientId = parseInt(room.replace('private_', ''), 10);
-      if (user.role === 'admin') {
-        receiverId = clientId;
-      } else {
-        // Buscar ID del primer admin para registrar el destinatario
-        const adminRes = await pool.query("SELECT id FROM users WHERE role = 'admin' LIMIT 1");
-        receiverId = adminRes.rows[0]?.id || null;
-      }
-    }
-
-    try {
-      const { rows } = await pool.query(
-        `INSERT INTO messages (sender_id, receiver_id, content, room)
-         VALUES ($1, $2, $3, $4)
-         RETURNING id, content, room, created_at, sender_id`,
-        [user.id, receiverId, content.trim(), room]
-      );
-
-      const messagePayload = {
-        ...rows[0],
-        sender_name: user.username,
-        sender_role: user.role
-      };
-
-      io.to(room).emit('new_message', messagePayload);
-      // Notificar al admin si un cliente inició/envió mensaje privado
-      if (room.startsWith('private_') && user.role === 'cliente') {
-        io.emit('admin_conversation_update', { client_id: user.id, username: user.username });
-      }
-    } catch (err) {
-      console.error('Error guardando mensaje:', err);
-    }
-  });
-});
-
-// Manejo de errores de Multer
-app.use((err, req, res, next) => {
-  if (err instanceof multer.MulterError || err.message.includes('imágenes')) {
-    return res.status(400).json({ error: err.message });
-  }
-  next(err);
-});
-
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`🔥 KICKVAULT corriendo en http://localhost:${PORT}`);
-});
+    const uploadResult = await uploadToCloudinary(req.file.buffer);
+    const imageUrl = uploadResult.secure_url
